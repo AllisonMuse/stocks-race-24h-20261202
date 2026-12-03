@@ -77,17 +77,21 @@ def main():
                 for sym in symbols:
                     if not closes[sym]:
                         continue
-                    if cash < BUY_USDC:
+                    # Clamp the buy to the cash actually left: every fill
+                    # pays fees, so the last round may otherwise be skipped
+                    # even though a smaller buy would still fit.
+                    size = BUY_USDC if cash >= BUY_USDC else cash
+                    if size <= 0:
                         continue
                     orders.append({
                         "side": "buy",
                         "client_id": "o%d" % next_client,
                         "symbol": sym,
-                        "notional_quote_units": str(BUY_USDC),
+                        "notional_quote_units": str(size),
                         "max_slippage_bps": MAX_SLIPPAGE_BPS,
                     })
                     next_client += 1
-                    cash -= BUY_USDC
+                    cash -= size
         reply = {"type": "reply", "seq": seq, "orders": orders}
         out.write(json.dumps(reply, separators=(",", ":")) + "\n")
         out.flush()
